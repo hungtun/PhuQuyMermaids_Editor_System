@@ -1,0 +1,37 @@
+version: "3.8"
+services:
+  vems-db:
+    image: mysql:8.0
+    container_name: vems-production-db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: vems_db
+      MYSQL_USER: vems_user
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - vems_db_data:/var/lib/mysql
+      - ./backend/init-scripts:/docker-entrypoint-initdb.d
+    restart: always
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  vems-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vems-api-engine
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://vems-db:3306/vems_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=vems_user
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - JWT_SECRET=${PROD_JWT_SECRET}
+      - GOOGLE_DRIVE_API_JSON_PATH=/app/config/credentials.json
+    ports:
+      - "8080:8080"
+    depends_on:
+      - vems-db
+    restart: on-failure
+
+volumes:
+  vems_db_data:
